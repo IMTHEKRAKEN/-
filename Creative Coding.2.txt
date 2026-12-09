@@ -1,0 +1,43 @@
+#ifdef GL_ES
+precision mediump float;
+#endif
+
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+uniform float u_time;
+
+// Простой шум
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+void main() {
+  vec2 st = gl_FragCoord.xy / u_resolution;
+  vec2 m = u_mouse / u_resolution;
+
+  // Искажение пространства вокруг курсора
+  float d = distance(st, m);
+  vec2 warp = st + normalize(st - m + 0.001) * 0.1 * smoothstep(0.4, 0.0, d);
+
+  // Пульсирующие волны
+  float n = noise(warp * 4.0 + u_time * 0.15);
+  float waves = sin(warp.x * 20.0 + u_time) * cos(warp.y * 20.0 - u_time * 0.7);
+
+  // Цветовая палитра
+  vec3 col1 = vec3(0.42, 0.30, 0.95); // фиолетовый
+  vec3 col2 = vec3(0.02, 0.71, 0.83); // бирюзовый
+  vec3 color = mix(col1, col2, n * 0.7 + waves * 0.3);
+
+  // Затемнение по краям
+  color *= 1.0 - smoothstep(0.4, 1.0, d) * 0.3;
+
+  gl_FragColor = vec4(color, 1.0);
+}
